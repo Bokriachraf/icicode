@@ -4,41 +4,52 @@ import { motion } from 'framer-motion'
 
 const PROGRAMME = [
   {
-    niveau: '⚡ Fondations',
+    niveau: '⚡ Fondations modernes',
     points: [
-      'HTML5 sémantique — structurer une page web correctement',
-      'CSS3 moderne — Flexbox, Grid, animations',
-      'JavaScript ES6+ — variables, fonctions, DOM, événements',
-      'Git & GitHub — versionner et collaborer sur son code',
+      'HTML5 semantique et accessibilite (a11y)',
+      'CSS3 avance — Flexbox, Grid, animations, responsive',
+      'JavaScript ES6+ — closures, promesses, async/await',
+      'Git & GitHub — versionner et collaborer comme en entreprise',
     ],
   },
   {
-    niveau: '⚛️ Frontend Avancé',
+    niveau: '⚛️ Frontend Avance',
     points: [
-      'React.js — composants, props, state, hooks',
-      'Next.js — routing, SSR, SSG, déploiement Vercel',
-      'Tailwind CSS — design system rapide et responsive',
-      'Redux — gestion d\'état globale pour applications complexes',
+      'React.js — composants, hooks, contexte',
+      'TypeScript — typer son code pour eviter les bugs',
+      'Next.js — routing, SSR/SSG, deploiement Vercel',
+      'Tailwind CSS & design systems reutilisables',
     ],
   },
   {
-    niveau: '🛠️ Backend & Fullstack',
+    niveau: '🛠️ Backend & Donnees',
     points: [
-      'Node.js & Express — API REST sécurisée',
-      'MongoDB & Mongoose — base de données NoSQL',
-      'Authentification JWT — login, register, routes protégées',
-      'Déploiement Render + Vercel — mise en production réelle',
+      'Node.js & Express — API REST securisee',
+      'MongoDB & Mongoose — base de donnees NoSQL',
+      'Authentification JWT — login, roles, routes protegees',
+      'Notions API GraphQL en complement du REST',
+    ],
+  },
+  {
+    niveau: '🚀 Production & DevOps',
+    points: [
+      'Tests automatises — Jest, React Testing Library',
+      'CI/CD — GitHub Actions, deploiement automatique',
+      'Performance & SEO technique — Lighthouse, Core Web Vitals',
+      'Securite web — OWASP Top 10, variables d environnement',
     ],
   },
 ]
 
 const COMPETENCES = [
-  'Créer une interface web responsive de A à Z',
-  'Construire une API REST complète avec Node.js et Express',
-  'Connecter un frontend React à un backend Node',
-  'Gérer une base de données MongoDB en production',
-  'Déployer une application fullstack sur le web',
-  'Versionner et collaborer sur un projet avec Git',
+  'Creer une interface web responsive et accessible de A a Z',
+  'Ecrire du code fiable et type avec TypeScript',
+  'Construire une API REST complete et securisee avec Node.js et Express',
+  'Connecter un frontend React a un backend Node',
+  'Gerer une base de donnees MongoDB en production',
+  'Ecrire des tests automatises pour securiser son code',
+  'Mettre en place un pipeline de deploiement continu (CI/CD)',
+  'Deployer et surveiller une application fullstack en production',
 ]
 
 const FAQ = [
@@ -159,6 +170,62 @@ export default function FormationDevWebPage() {
         </div>
       </div>
 
+      {/* Au-delà de HTML/CSS */}
+      <div className="max-w-4xl mx-auto mb-16">
+        <div className="brand-card p-6 md:p-8">
+          <span className="brand-badge brand-badge-gold mb-4 inline-block">🚀 Bien plus que du HTML/CSS</span>
+          <h2 className="text-xl font-bold mb-3" style={{ color: 'var(--brand-white)' }}>
+            Le vrai metier de developpeur web en 2026
+          </h2>
+          <p className="text-sm leading-relaxed mb-5" style={{ color: 'var(--text-secondary)' }}>
+            Savoir ecrire du HTML et du CSS ne fait plus de toi un developpeur employable aujourd hui,
+            c est juste le point de depart. Une vraie application moderne demande une architecture de
+            composants, une gestion d etat propre, une API securisee, une base de donnees, des tests,
+            et un vrai pipeline de deploiement. C est exactement ce que cette formation couvre, pas
+            seulement les bases.
+          </p>
+          <div className="grid sm:grid-cols-3 gap-4">
+            {[
+              { icon: '🧩', t: 'Architecture', d: 'Composants React reutilisables, pas des pages statiques.' },
+              { icon: '🔐', t: 'Securite reelle', d: 'Authentification JWT, routes protegees, validation des donnees.' },
+              { icon: '⚙️', t: 'Production', d: 'Tests, CI/CD, deploiement, monitoring, comme en entreprise.' },
+            ].map((f) => (
+              <div key={f.t} className="text-left">
+                <div className="text-xl mb-1">{f.icon}</div>
+                <p className="text-sm font-semibold" style={{ color: 'var(--brand-white)' }}>{f.t}</p>
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{f.d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Lien avec le Computational Thinking */}
+      <div className="max-w-4xl mx-auto mb-16">
+        <div className="brand-card p-6 md:p-8">
+          <span className="brand-badge brand-badge-cyan mb-4 inline-block">🧠 Fondé sur le Computational Thinking</span>
+          <h2 className="text-xl font-bold mb-3" style={{ color: 'var(--brand-white)' }}>
+            Coder un site, c'est d'abord penser comme un algorithme
+          </h2>
+          <p className="text-sm leading-relaxed mb-4" style={{ color: 'var(--text-secondary)' }}>
+            Développer une application web mobilise en permanence la logique mathématique : trier et filtrer des listes de données, valider un formulaire avec de la logique booléenne, calculer une pagination, ou optimiser la complexité d'un algorithme pour qu'une page reste rapide même avec des milliers d'utilisateurs.
+          </p>
+          <div className="grid sm:grid-cols-3 gap-4">
+            {[
+              { icon: '🔀', t: 'Logique booléenne', d: 'Conditions, validations de formulaires, controle d acces.' },
+              { icon: '📊', t: 'Structures de données', d: 'Trier, filtrer, parcourir des listes efficacement.' },
+              { icon: '⏱️', t: 'Complexité algorithmique', d: 'Le meme raisonnement qui rend un site rapide ou lent.' },
+            ].map((f) => (
+              <div key={f.t} className="text-left">
+                <div className="text-xl mb-1">{f.icon}</div>
+                <p className="text-sm font-semibold" style={{ color: 'var(--brand-white)' }}>{f.t}</p>
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{f.d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* Pourquoi */}
       <div className="max-w-3xl mx-auto mb-20 text-center">
         <h2 className="text-2xl font-bold mb-4" style={{ color: 'var(--brand-white)' }}>
@@ -175,7 +242,7 @@ export default function FormationDevWebPage() {
       {/* Exemple 1 : structure HTML */}
       <div className="max-w-5xl mx-auto mb-16">
         <div className="text-center mb-8">
-          <span className="brand-badge brand-badge-cyan mb-3 inline-block">🏗️ Exemple concret — HTML/CSS</span>
+          <span className="brand-badge brand-badge-cyan mb-3 inline-block">🏗️ Exemple concret — Étape 1 : les fondations</span>
           <h2 className="text-2xl font-bold" style={{ color: 'var(--brand-white)' }}>
             Comprendre la structure d'une page web
           </h2>
@@ -264,6 +331,69 @@ app.listen(5000, () =>
         </div>
       </div>
 
+      {/* Exemple 3 : React + API */}
+      <div className="max-w-5xl mx-auto mb-20">
+        <div className="text-center mb-8">
+          <span className="brand-badge brand-badge-cyan mb-3 inline-block">⚛️ Exemple concret — Frontend moderne</span>
+          <h2 className="text-2xl font-bold" style={{ color: 'var(--brand-white)' }}>
+            Un vrai composant React connecte a une API
+          </h2>
+        </div>
+        <div className="brand-card p-6 md:p-8">
+          <p className="text-sm mb-5" style={{ color: 'var(--text-secondary)' }}>
+            <strong style={{ color: 'var(--brand-white)' }}>Objectif :</strong> afficher dynamiquement
+            une liste de cours recuperee depuis l API, avec gestion du chargement, exactement comme
+            une vraie application en production.
+          </p>
+          <div className="grid md:grid-cols-2 gap-6 items-start">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: 'var(--text-muted)' }}>Le composant React</p>
+              <CodeBlock>{`function ListeCours() {
+  const [cours, setCours] = useState([])
+  const [chargement, setChargement] = useState(true)
+
+  useEffect(() => {
+    fetch('/api/cours')
+      .then(res => res.json())
+      .then(data => {
+        setCours(data)
+        setChargement(false)
+      })
+  }, [])
+
+  if (chargement) return <p>Chargement...</p>
+
+  return (
+    <ul>
+      {cours.map(c => (
+        <li key={c.id}>{c.titre}</li>
+      ))}
+    </ul>
+  )
+}`}</CodeBlock>
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: 'var(--text-muted)' }}>Ce que ça implique vraiment</p>
+              <div className="rounded-xl p-4 flex flex-col gap-3" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                {[
+                  { icon: '🔄', t: 'Gestion d etat', d: 'useState suit les donnees et l etat de chargement.' },
+                  { icon: '🌐', t: 'Effet de bord', d: 'useEffect declenche l appel API au bon moment.' },
+                  { icon: '⏳', t: 'Etat de chargement', d: 'Un vrai site gere l attente, pas juste le resultat final.' },
+                ].map((x) => (
+                  <div key={x.t} className="flex items-start gap-3">
+                    <span className="text-lg">{x.icon}</span>
+                    <div>
+                      <p className="text-sm font-semibold" style={{ color: 'var(--brand-white)' }}>{x.t}</p>
+                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{x.d}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Aperçu chapitre */}
       <div className="max-w-4xl mx-auto mb-20 text-center">
         <h2 className="text-2xl font-bold mb-3" style={{ color: 'var(--brand-white)' }}>
@@ -293,7 +423,7 @@ app.listen(5000, () =>
         <h2 className="text-2xl font-bold text-center mb-10" style={{ color: 'var(--brand-white)' }}>
           Le programme complet
         </h2>
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
           {PROGRAMME.map((p) => (
             <div key={p.niveau} className="brand-card p-6">
               <h3 className="font-bold text-lg mb-4" style={{ color: 'var(--brand-white)' }}>{p.niveau}</h3>
@@ -318,12 +448,16 @@ app.listen(5000, () =>
           {[
             { icon: '🌐', name: 'HTML / CSS' },
             { icon: '⚡', name: 'JavaScript' },
+            { icon: '🔵', name: 'TypeScript' },
             { icon: '⚛️', name: 'React.js' },
             { icon: '▲', name: 'Next.js' },
             { icon: '🟢', name: 'Node.js' },
             { icon: '🚂', name: 'Express' },
             { icon: '🍃', name: 'MongoDB' },
+            { icon: '🧪', name: 'Jest / Testing' },
+            { icon: '🔄', name: 'CI/CD' },
             { icon: '🐙', name: 'Git / GitHub' },
+            { icon: '☁️', name: 'Vercel / Render' },
           ].map((t) => (
             <div key={t.name} className="brand-card p-4 text-center">
               <div className="text-2xl mb-2">{t.icon}</div>

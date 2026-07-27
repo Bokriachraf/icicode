@@ -32,7 +32,7 @@ const formations = [
     niveau: 'Avancé',
     prix: 'Sur demande',
     badge: 'gold',
-    href: '/formations/intelligence-artificielle',
+    href: '/formations/ai',
   },
   {
     titre: 'Développement Mobile',

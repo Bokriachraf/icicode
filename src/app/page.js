@@ -19,7 +19,7 @@ const NIVEAUX = [
 const FORMATIONS = [
   { name: 'Mathématiques & Python', img: '/mathpy.png',     badge: 'Fondation', href: '/formations/mathematiques-python' },
   { name: 'Développement Web',      img: '/web.jpeg',                            href: '/formations/developpement-web' },
-  { name: 'IA & Machine Learning',  img: '/ia.jpg',                              href: '/formations/intelligence-artificielle' },
+  { name: 'IA & Machine Learning',  img: '/ia.jpg',                              href: '/formations/ai' },
   { name: 'Gaming',                 img: '/gaming.jpeg',                         href: '/formations/gaming' },
   { name: 'Blockchain & Sécurité',  img: '/blockchain.jpg',                      href: '/formations/blockchain' },
   { name: 'Digital Marketing',      img: '/marketing.webp',                      href: '/formations/marketing-digital' },

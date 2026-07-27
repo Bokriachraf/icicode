@@ -125,6 +125,32 @@ export default function FormationMathPythonPage() {
         </div>
       </div>
 
+      {/* Lien avec le Computational Thinking */}
+      <div className="max-w-4xl mx-auto mb-16">
+        <div className="brand-card p-6 md:p-8">
+          <span className="brand-badge brand-badge-cyan mb-4 inline-block">🧠 Le cœur de cette formation</span>
+          <h2 className="text-xl font-bold mb-3" style={{ color: 'var(--brand-white)' }}>
+            Ici, le Computational Thinking n'est pas à côté des maths — c'est exactement ça
+          </h2>
+          <p className="text-sm leading-relaxed mb-4" style={{ color: 'var(--text-secondary)' }}>
+            Chaque compétence développée ici EST une compétence de pensée algorithmique : décomposer un problème (résoudre une équation étape par étape), reconnaître des motifs (une suite, une périodicité), abstraire (une formule devient une fonction réutilisable), et généraliser (d'un cas particulier à une règle valable pour tout n).
+          </p>
+          <div className="grid sm:grid-cols-3 gap-4">
+            {[
+              { icon: '🧩', t: 'Décomposition', d: 'Un théorème devient une suite d\'étapes de calcul claires.' },
+              { icon: '🔁', t: 'Généralisation', d: 'Une formule vaut pour tout n, exactement comme une fonction en code.' },
+              { icon: '📐', t: 'Abstraction', d: 'Une notion math devient un bloc de code réutilisable et testable.' },
+            ].map((f) => (
+              <div key={f.t} className="text-left">
+                <div className="text-xl mb-1">{f.icon}</div>
+                <p className="text-sm font-semibold" style={{ color: 'var(--brand-white)' }}>{f.t}</p>
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{f.d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* Pourquoi */}
       <div className="max-w-3xl mx-auto mb-20 text-center">
         <h2 className="text-2xl font-bold mb-4" style={{ color: 'var(--brand-white)' }}>
