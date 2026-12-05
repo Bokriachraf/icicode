@@ -5,6 +5,28 @@ import User from '../models/userModel.js'
 
 const router = express.Router()
 
+const PAYS_VALIDES = ['TN', 'CA', 'FR']
+
+/**
+ * Élèves du Canada et de la France (mineurs) : le parent est le titulaire du compte
+ * et doit consentir. Retourne un message d'erreur, ou null si tout est correct.
+ * Sans `pays` (parcours tunisien existant) : aucune règle supplémentaire.
+ */
+function erreurPays(body) {
+  const { pays } = body
+  if (pays === undefined || pays === null || pays === '') return null
+  if (!PAYS_VALIDES.includes(pays)) return 'Pays non pris en charge.'
+  if (pays === 'TN') return null
+
+  const emailOk =
+    typeof body.parentEmail === 'string' && /^\S+@\S+\.\S+$/.test(body.parentEmail.trim())
+  const nomOk = typeof body.parentNom === 'string' && body.parentNom.trim().length > 0
+  if (!emailOk || !nomOk || body.consentementParent !== true) {
+    return "Le nom, l'email du parent et son consentement sont requis pour les élèves du Canada et de la France."
+  }
+  return null
+}
+
 // ─── Routes fixes (TOUJOURS avant /:id) ───────────────────────────────────────
 
 // POST / — créer une inscription
@@ -12,6 +34,9 @@ router.post('/', isAuth, async (req, res) => {
   if (!req.user || !req.user._id) {
     return res.status(401).json({ error: 'Utilisateur non authentifié' })
   }
+  const erreur = erreurPays(req.body)
+  if (erreur) return res.status(400).json({ error: erreur })
+
   try {
     const newInscription = new Inscription({
       ...req.body,
@@ -49,6 +74,9 @@ router.get('/mine', isAuth, async (req, res) => {
 // Utilise findByIdAndUpdate + $set pour éviter la revalidation
 // du champ password (absent pour les comptes Google OAuth)
 router.put('/complete', isAuth, async (req, res) => {
+  const erreur = erreurPays(req.body)
+  if (erreur) return res.status(400).json({ message: erreur })
+
   try {
     const update = {
       $set: {
@@ -59,6 +87,12 @@ router.put('/complete', isAuth, async (req, res) => {
         niveauId:              req.body.niveauId          ?? undefined,
         sourceDecouverte:      req.body.sourceDecouverte  ?? undefined,
         newsletterConsent:     req.body.newsletterConsent ?? undefined,
+        pays:                  req.body.pays              ?? undefined,
+        ageEleve:              req.body.ageEleve          ?? undefined,
+        parentNom:             req.body.parentNom         ?? undefined,
+        parentEmail:           req.body.parentEmail       ?? undefined,
+        consentementParent:    req.body.consentementParent === true ? true : undefined,
+        consentementDate:      req.body.consentementParent === true ? new Date() : undefined,
         isInscriptionComplete: true,
       },
     }

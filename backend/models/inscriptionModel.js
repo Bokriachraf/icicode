@@ -10,6 +10,7 @@ const inscriptionSchema = new mongoose.Schema(
     prenom: { type: String, required: true },
     email: { type: String, required: true },
     tel: { type: String },
+    pays: { type: String, enum: ['TN', 'CA', 'FR'], default: 'TN' },
     niveauId: { type: mongoose.Schema.Types.ObjectId, ref: 'Niveau', default: null },
     sourceDecouverte: { type: String, default: null },
     newsletterConsent: { type: Boolean, default: false },

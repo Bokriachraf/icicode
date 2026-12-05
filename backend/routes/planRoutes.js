@@ -5,11 +5,23 @@ import { isAuth, isAdmin } from '../utils.js';
 
 const planRouter = express.Router();
 
-// GET /api/plans — plans actifs (public, filtrable par niveauId)
+// GET /api/plans — plans actifs (public, filtrable par niveauId, formation et devise)
+//
+// IMPORTANT : sans paramètre `devise`, seuls les plans en TND sont renvoyés. Les
+// plans créés avant l'ajout du champ (donc sans `devise`) sont considérés comme TND.
+// Ainsi, les pages tunisiennes existantes ne verront jamais les plans CAD / EUR.
 planRouter.get('/', expressAsyncHandler(async (req, res) => {
   const filter = { actif: true };
   if (req.query.niveauId) filter.niveauId = req.query.niveauId;
   if (req.query.formation) filter.formation = req.query.formation;
+
+  const devise = ['TND', 'CAD', 'EUR'].includes(req.query.devise) ? req.query.devise : 'TND';
+  if (devise === 'TND') {
+    filter.$or = [{ devise: 'TND' }, { devise: { $exists: false } }, { devise: null }];
+  } else {
+    filter.devise = devise;
+  }
+
   const plans = await Plan.find(filter)
     .populate('niveauId', 'nom categorie equivalenceFrance')
     .sort({ createdAt: 1 });

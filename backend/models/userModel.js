@@ -59,6 +59,16 @@ const userSchema = new mongoose.Schema(
     tel:    { type: String, default: null },
     sourceDecouverte:  { type: String, default: null },
     newsletterConsent: { type: Boolean, default: false },
+
+    /* Pays de l'élève : détermine la devise et le mode de paiement (TN=TND, CA=CAD, FR=EUR) */
+    pays: { type: String, enum: ['TN', 'CA', 'FR'], default: 'TN' },
+
+    /* Élèves mineurs du Canada / de la France : le parent est le titulaire et consent */
+    ageEleve:           { type: Number, default: null },
+    parentNom:          { type: String, default: null },
+    parentEmail:        { type: String, default: null },
+    consentementParent: { type: Boolean, default: false },
+    consentementDate:   { type: Date, default: null },
   },
   {
     timestamps: true,

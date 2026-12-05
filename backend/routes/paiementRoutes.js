@@ -26,6 +26,11 @@ paiementRouter.post('/flouci/init', isAuth, expressAsyncHandler(async (req, res)
   const plan = await Plan.findById(planId);
   if (!plan) return res.status(404).json({ message: 'Plan introuvable' });
 
+  // Flouci n'accepte que des dinars : jamais de plan CAD / EUR ici
+  if (plan.devise && plan.devise !== 'TND') {
+    return res.status(400).json({ message: 'Flouci accepte uniquement les paiements en dinars (TND). Utilisez Payoneer pour ce plan.' });
+  }
+
   const montant = plan.prix;
   const montantMillimes = montant * 1000;
 
@@ -104,6 +109,11 @@ paiementRouter.post('/virement/demander', isAuth, expressAsyncHandler(async (req
   const plan = await Plan.findById(planId);
   if (!plan) return res.status(404).json({ message: 'Plan introuvable' });
 
+  // Le virement (RIB tunisien) est réservé aux plans en dinars
+  if (plan.devise && plan.devise !== 'TND') {
+    return res.status(400).json({ message: 'Le virement bancaire tunisien est réservé aux plans en dinars. Utilisez Payoneer pour ce plan.' });
+  }
+
   // Réutilise une demande déjà "suspendu" pour ce plan plutôt que d'en recréer une
   let abonnement = await Abonnement.findOne({
     eleveId: req.user._id,
@@ -130,6 +140,7 @@ paiementRouter.post('/virement/demander', isAuth, expressAsyncHandler(async (req
     abonnementId: abonnement._id,
     eleveId: req.user._id,
     montant: plan.prix,
+    devise: plan.devise || 'TND',
     statut: 'en_attente',
     methode: 'virement',
     periode: { debut: abonnement.dateDebut, fin: abonnement.dateEcheance },
@@ -144,7 +155,7 @@ paiementRouter.get('/mes', isAuth, expressAsyncHandler(async (req, res) => {
   const paiements = await Paiement.find({ eleveId: req.user._id })
     .populate({
       path: 'abonnementId',
-      populate: { path: 'planId', select: 'nom prix niveauId', populate: { path: 'niveauId', select: 'nom' } },
+      populate: { path: 'planId', select: 'nom prix devise niveauId', populate: { path: 'niveauId', select: 'nom' } },
     })
     .sort({ createdAt: -1 });
   res.json(paiements);
@@ -157,7 +168,7 @@ paiementRouter.get('/admin', isAuth, isAdmin, expressAsyncHandler(async (req, re
   if (req.query.methode) filter.methode = req.query.methode;
   const paiements = await Paiement.find(filter)
     .populate('eleveId', 'name email')
-    .populate({ path: 'abonnementId', populate: { path: 'planId', select: 'nom prix' } })
+    .populate({ path: 'abonnementId', populate: { path: 'planId', select: 'nom prix devise' } })
     .sort({ createdAt: -1 });
   res.json(paiements);
 }));
@@ -212,11 +223,74 @@ paiementRouter.post('/manuel', isAuth, isAdmin, expressAsyncHandler(async (req, 
     abonnementId: abonnement._id,
     eleveId,
     montant: plan.prix,
+    devise: plan.devise || 'TND',
     statut: 'payé',
     methode: methode || 'especes',
     periode: { debut: dateDebut, fin: dateEcheance },
     note: note || null,
   });
+
+  res.status(201).json({ abonnement, paiement });
+}));
+
+// ── POST /api/paiements/payoneer/demander — familles Canada / France : demande de facture Payoneer ──
+// Pas de paiement automatique : l'admin envoie la facture Payoneer au parent, puis clique
+// « Confirmer » (PUT /:id/confirmer) quand elle est payée, ce qui active l'abonnement.
+paiementRouter.post('/payoneer/demander', isAuth, expressAsyncHandler(async (req, res) => {
+  const { planId, payoneerEmail } = req.body;
+
+  const plan = await Plan.findById(planId);
+  if (!plan) return res.status(404).json({ message: 'Plan introuvable' });
+  if (!['CAD', 'EUR'].includes(plan.devise)) {
+    return res.status(400).json({ message: 'Payoneer est réservé aux plans en CAD ou en EUR.' });
+  }
+
+  const emailFacture =
+    typeof payoneerEmail === 'string' && /^\S+@\S+\.\S+$/.test(payoneerEmail.trim())
+      ? payoneerEmail.trim()
+      : null;
+
+  // Réutilise l'abonnement en attente de ce plan plutôt que d'en recréer un
+  let abonnement = await Abonnement.findOne({
+    eleveId: req.user._id,
+    planId,
+    statut: 'suspendu',
+  });
+
+  if (!abonnement) {
+    const dateDebut = new Date();
+    const dateEcheance = new Date();
+    dateEcheance.setMonth(dateEcheance.getMonth() + plan.dureeEngagement);
+
+    abonnement = await Abonnement.create({
+      eleveId: req.user._id,
+      planId,
+      dateDebut,
+      dateEcheance,
+      statut: 'suspendu',
+      methodePaiement: 'payoneer',
+    });
+  }
+
+  // Évite les doublons : une seule demande Payoneer en attente par abonnement
+  let paiement = await Paiement.findOne({
+    abonnementId: abonnement._id,
+    methode: 'payoneer',
+    statut: 'en_attente',
+  });
+
+  if (!paiement) {
+    paiement = await Paiement.create({
+      abonnementId: abonnement._id,
+      eleveId: req.user._id,
+      montant: plan.prix,
+      devise: plan.devise,
+      statut: 'en_attente',
+      methode: 'payoneer',
+      periode: { debut: abonnement.dateDebut, fin: abonnement.dateEcheance },
+      note: `Facture Payoneer à envoyer à : ${emailFacture || req.user.email}`,
+    });
+  }
 
   res.status(201).json({ abonnement, paiement });
 }));

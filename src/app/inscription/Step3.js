@@ -31,6 +31,21 @@ const readonlyClass =
 
 const labelClass = 'block text-xs font-medium tracking-wide uppercase mb-2'
 
+const PAYS = [
+  { key: 'TN', label: 'Tunisie', flag: '🇹🇳' },
+  { key: 'CA', label: 'Canada',  flag: '🇨🇦' },
+  { key: 'FR', label: 'France',  flag: '🇫🇷' },
+]
+
+/* Systèmes scolaires proposés selon le pays (Tunisie : inchangé) */
+const SYSTEMES_PAR_PAYS = {
+  TN: SYSTEMES,
+  FR: [SYSTEMES[1]],
+  CA: [{ key: 'quebecois', label: 'Système Québécois', flag: '🇨🇦' }],
+}
+
+const TEL_PAR_PAYS = { TN: '+216', CA: '+1', FR: '+33' }
+
 const selBtn = (active) => ({
   background:  active ? 'rgba(0,255,209,0.1)'       : 'rgba(255,255,255,0.04)',
   borderColor: active ? 'var(--brand-cyan)'          : 'rgba(255,255,255,0.14)',
@@ -78,6 +93,11 @@ export default function Step3({ onPrevious }) {
   const identity = useMemo(() => parseUserInfo(userInfo), [userInfo])
 
   const [form, setForm] = useState({
+    pays:               inscriptionData.pays               || 'TN',
+    ageEleve:           inscriptionData.ageEleve           || '',
+    parentNom:          inscriptionData.parentNom          || '',
+    parentEmail:        inscriptionData.parentEmail        || '',
+    consentementParent: inscriptionData.consentementParent || false,
     tel:               inscriptionData.tel               || '',
     sourceDecouverte:  inscriptionData.sourceDecouverte  || '',
     newsletterConsent: inscriptionData.newsletterConsent || false,
@@ -100,6 +120,18 @@ export default function Step3({ onPrevious }) {
 
   const niveauChoisi = niveaux.find((n) => n._id === niveauId)
 
+  const estMineurHorsTunisie = form.pays !== 'TN'
+  const systemesDispo = SYSTEMES_PAR_PAYS[form.pays] || SYSTEMES
+
+  /* Changer de pays remet à zéro le choix de niveau (les systèmes diffèrent) */
+  const handlePays = (key) => {
+    setForm({ ...form, pays: key })
+    setCategorie(null)
+    setSysteme(null)
+    setNiveauId('')
+    setMessage(null)
+  }
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target
     setForm({ ...form, [name]: type === 'checkbox' ? checked : value })
@@ -107,13 +139,25 @@ export default function Step3({ onPrevious }) {
 
   const handleCategorie = (cat) => {
     setCategorie(cat)
-    setSysteme(cat === 'universite' ? 'universite' : null)
+    setSysteme(
+      cat === 'universite'
+        ? 'universite'
+        : systemesDispo.length === 1 ? systemesDispo[0].key : null
+    )
     setNiveauId('')
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!niveauId) return setMessage('❌ Veuillez sélectionner votre niveau scolaire.')
+
+    if (estMineurHorsTunisie) {
+      const age = Number(form.ageEleve)
+      if (!age || age < 5 || age > 25) return setMessage("❌ Veuillez indiquer l'âge de l'élève.")
+      if (!form.parentNom.trim()) return setMessage("❌ Le nom du parent est requis.")
+      if (!/^\S+@\S+\.\S+$/.test(form.parentEmail.trim())) return setMessage("❌ L'email du parent n'est pas valide.")
+      if (!form.consentementParent) return setMessage('❌ Le consentement du parent est requis pour continuer.')
+    }
 
     /* On fusionne identity (depuis le compte) + form (saisie) */
     const finalData = {
@@ -137,6 +181,11 @@ export default function Step3({ onPrevious }) {
         niveauId,
         sourceDecouverte:  form.sourceDecouverte,
         newsletterConsent: form.newsletterConsent,
+        pays:               form.pays,
+        ageEleve:           form.ageEleve ? Number(form.ageEleve) : undefined,
+        parentNom:          form.parentNom.trim()   || undefined,
+        parentEmail:        form.parentEmail.trim() || undefined,
+        consentementParent: form.consentementParent,
       }))
       router.push('/inscription/suivi')
     } catch {
@@ -247,13 +296,63 @@ export default function Step3({ onPrevious }) {
         </div>
       </div>
 
+      {/* Pays — détermine la devise et le mode de paiement */}
+      <div>
+        <label className={labelClass} style={{ color: 'var(--text-secondary)' }}>Pays de résidence *</label>
+        <div className="grid grid-cols-3 gap-2">
+          {PAYS.map((p) => (
+            <button key={p.key} type="button" onClick={() => handlePays(p.key)}
+              className="flex flex-col items-center gap-1 py-3 rounded-xl border-2 text-xs font-semibold transition"
+              style={selBtn(form.pays === p.key)}
+            >
+              <span className="text-xl">{p.flag}</span>
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Parent / tuteur légal — uniquement Canada et France */}
+      {estMineurHorsTunisie && (
+        <div className="space-y-4 rounded-lg p-4 border"
+          style={{ background: 'rgba(255,215,0,0.05)', borderColor: 'rgba(255,215,0,0.25)' }}>
+          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+            Les cours sont destinés à des élèves mineurs : <strong style={{ color: 'var(--brand-white)' }}>un parent
+            ou tuteur légal</strong> doit consentir à l'inscription et recevra les factures.
+          </p>
+          <div>
+            <label className={labelClass} style={{ color: 'var(--text-secondary)' }}>Âge de l'élève *</label>
+            <input type="number" name="ageEleve" min="5" max="25" value={form.ageEleve}
+              onChange={handleChange} className={inputClass} placeholder="Ex. : 14" />
+          </div>
+          <div>
+            <label className={labelClass} style={{ color: 'var(--text-secondary)' }}>Nom du parent / tuteur *</label>
+            <input type="text" name="parentNom" value={form.parentNom}
+              onChange={handleChange} className={inputClass} placeholder="Prénom Nom" />
+          </div>
+          <div>
+            <label className={labelClass} style={{ color: 'var(--text-secondary)' }}>Email du parent (facturation) *</label>
+            <input type="email" name="parentEmail" value={form.parentEmail}
+              onChange={handleChange} className={inputClass} placeholder="parent@exemple.com" />
+          </div>
+          <label className="flex items-start gap-3 text-sm cursor-pointer" style={{ color: 'var(--text-secondary)' }}>
+            <input type="checkbox" name="consentementParent" checked={form.consentementParent}
+              onChange={handleChange} style={{ accentColor: 'var(--brand-cyan)' }} className="w-4 h-4 mt-0.5" />
+            <span>
+              Je suis le parent ou tuteur légal de l'élève et j'autorise son inscription, ainsi que la
+              collecte des informations nécessaires aux cours et à la facturation. *
+            </span>
+          </label>
+        </div>
+      )}
+
       {/* Téléphone — éditable */}
       <div>
-        <label className={labelClass} style={{ color: 'var(--text-secondary)' }}>Téléphone (+216)</label>
+        <label className={labelClass} style={{ color: 'var(--text-secondary)' }}>Téléphone ({TEL_PAR_PAYS[form.pays] || '+216'})</label>
         <input
           type="tel"
           name="tel"
-          placeholder="+216 ..."
+          placeholder={`${TEL_PAR_PAYS[form.pays] || '+216'} ...`}
           value={form.tel}
           onChange={handleChange}
           className={inputClass}
@@ -280,7 +379,7 @@ export default function Step3({ onPrevious }) {
         {/* Étape 2 — Système tunisien ou français */}
         {categorie && categorie !== 'universite' && (
           <div className="grid grid-cols-2 gap-2 mb-3">
-            {SYSTEMES.map((sys) => (
+            {systemesDispo.map((sys) => (
               <button key={sys.key} type="button"
                 onClick={() => { setSysteme(sys.key); setNiveauId('') }}
                 className="flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 text-sm font-medium transition"

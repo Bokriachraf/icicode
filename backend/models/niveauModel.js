@@ -12,7 +12,7 @@ const niveauSchema = new mongoose.Schema(
     },
     systeme: {
       type: String,
-      enum: ['tunisien', 'francais', 'universite'],
+      enum: ['tunisien', 'francais', 'quebecois', 'universite'],
       required: true,
     },
     description: { type: String },

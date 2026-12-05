@@ -14,6 +14,9 @@ const RIB = process.env.NEXT_PUBLIC_RIB || 'TN59 XX XXX XXXXXXXXXXXXX XX'
 const RIB_TITULAIRE = process.env.NEXT_PUBLIC_RIB_TITULAIRE || 'Codalog'
 const RIB_BANQUE = process.env.NEXT_PUBLIC_RIB_BANQUE || ''
 
+// Pays de l'inscription -> devise des plans affichés (Tunisie : TND, comme avant)
+const DEVISE_PAR_PAYS = { TN: 'TND', CA: 'CAD', FR: 'EUR' }
+
 const statutLabel = {
   actif:    { text: '✅ Actif',    color: 'text-green-400 bg-green-500/10 border-green-500/30' },
   suspendu: { text: '⏳ En attente', color: 'text-amber-400 bg-amber-500/10 border-amber-500/30' },
@@ -40,6 +43,9 @@ export default function AbonnementPage() {
   const [virementOuvert, setVirementOuvert] = useState(null) // planId dont le panneau RIB est ouvert
   const [reference,      setReference]      = useState('')
   const [envoiVirement,  setEnvoiVirement]  = useState(false)
+  const [payoneerOuvert, setPayoneerOuvert] = useState(null) // planId dont le panneau Payoneer est ouvert
+  const [payoneerEmail,  setPayoneerEmail]  = useState('')
+  const [envoiPayoneer,  setEnvoiPayoneer]  = useState(false)
 
   useEffect(() => {
     if (!userInfo) { router.push('/signin'); return }
@@ -69,7 +75,7 @@ export default function AbonnementPage() {
       for (const insc of validees) {
         const cle = `${insc.niveauId._id}::${insc.formation}`
         if (!parFormation.has(cle)) {
-          parFormation.set(cle, { niveauId: insc.niveauId._id, niveauNom: insc.niveauId.nom, formationNom: insc.formation })
+          parFormation.set(cle, { niveauId: insc.niveauId._id, niveauNom: insc.niveauId.nom, formationNom: insc.formation, devise: DEVISE_PAR_PAYS[insc.pays] || 'TND' })
         }
       }
 
@@ -77,7 +83,7 @@ export default function AbonnementPage() {
       const enrichies = await Promise.all(
         Array.from(parFormation.values()).map(async (f) => {
           const { data: plans } = await Axios.get(
-            `${API}/api/plans?niveauId=${f.niveauId}&formation=${encodeURIComponent(f.formationNom)}`
+            `${API}/api/plans?niveauId=${f.niveauId}&formation=${encodeURIComponent(f.formationNom)}&devise=${f.devise}`
           )
           const abosDeCetteFormation = abonnements.filter(a => {
             const planNiveauId = (a.planId?.niveauId?._id || a.planId?.niveauId)?.toString()
@@ -136,6 +142,22 @@ export default function AbonnementPage() {
       setMsg('❌ Erreur lors de l\'enregistrement de la demande.')
     }
     setEnvoiVirement(false)
+  }
+
+  const demanderPayoneer = async (planId) => {
+    setEnvoiPayoneer(true)
+    setMsg(null)
+    try {
+      const cfg = { headers: { Authorization: `Bearer ${userInfo.token}` } }
+      await Axios.post(`${API}/api/paiements/payoneer/demander`, { planId, payoneerEmail }, cfg)
+      setMsg('✅ Demande enregistrée ! Vous allez recevoir une facture Payoneer par email. Votre abonnement sera activé dès réception du paiement.')
+      setPayoneerOuvert(null)
+      setPayoneerEmail('')
+      fetchAll()
+    } catch (e) {
+      setMsg('❌ Erreur lors de l\'enregistrement de la demande.')
+    }
+    setEnvoiPayoneer(false)
   }
 
   if (!userInfo) return null
@@ -208,19 +230,47 @@ export default function AbonnementPage() {
                         <h3 className="font-bold text-sm" style={{ color: 'var(--brand-white)' }}>{p.nom}</h3>
                         <div>
                           <span className="text-xl font-bold" style={{ color: 'var(--brand-cyan)' }}>{p.prix}</span>
-                          <span className="text-xs" style={{ color: 'var(--text-muted)' }}> TND/mois</span>
+                          <span className="text-xs" style={{ color: 'var(--text-muted)' }}> {p.devise || 'TND'}/mois{p.heures ? ` · ${p.heures} h` : ''}</span>
                         </div>
                         {p.description && (
                           <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{p.description}</p>
                         )}
 
-                        {FLOUCI_ENABLED && (
+                        {FLOUCI_ENABLED && (!p.devise || p.devise === 'TND') && (
                           <button onClick={() => payer(p._id)} disabled={paying === p._id} className="brand-btn w-full justify-center">
                             {paying === p._id ? 'Redirection...' : '💳 Payer avec Flouci'}
                           </button>
                         )}
 
-                        {virementOuvert === p._id ? (
+                        {p.devise && p.devise !== 'TND' ? (
+                          payoneerOuvert === p._id ? (
+                            <div className="rounded-lg p-3 flex flex-col gap-2" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                                Nous vous enverrons une facture Payoneer de{' '}
+                                <strong style={{ color: 'var(--brand-white)' }}>{p.prix} {p.devise}</strong>.
+                                Elle se règle en ligne (carte, ACH ou virement bancaire local selon votre pays).
+                              </p>
+                              <input
+                                type="email" value={payoneerEmail} onChange={(e) => setPayoneerEmail(e.target.value)}
+                                placeholder={`Email de facturation (défaut : ${userInfo.email})`}
+                                className="w-full rounded-lg px-3 py-2 text-xs"
+                                style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: 'var(--brand-white)' }}
+                              />
+                              <button onClick={() => demanderPayoneer(p._id)} disabled={envoiPayoneer} className="brand-btn w-full justify-center text-xs py-2">
+                                {envoiPayoneer ? 'Envoi...' : 'Demander ma facture →'}
+                              </button>
+                              <button onClick={() => setPayoneerOuvert(null)} className="text-xs" style={{ color: 'var(--text-muted)' }}>Annuler</button>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => setPayoneerOuvert(p._id)}
+                              className="w-full justify-center text-xs py-2.5"
+                              style={{ background: 'rgba(255,255,255,0.06)', color: 'var(--brand-white)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '0.6rem', fontWeight: 600 }}
+                            >
+                              💳 Payer avec Payoneer (facture)
+                            </button>
+                          )
+                        ) : virementOuvert === p._id ? (
                           <div className="rounded-lg p-3 flex flex-col gap-2" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)' }}>
                             <div className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
                               <p><strong style={{ color: 'var(--brand-white)' }}>Titulaire :</strong> {RIB_TITULAIRE}</p>
@@ -273,7 +323,7 @@ export default function AbonnementPage() {
               <div>
                 <p className="font-semibold" style={{ color: 'var(--brand-white)' }}>
                   {p.abonnementId?.planId?.niveauId?.nom ? `${p.abonnementId.planId.niveauId.nom} — ` : ''}
-                  {p.abonnementId?.planId?.nom || 'Plan'} — {p.montant} TND
+                  {p.abonnementId?.planId?.nom || 'Plan'} — {p.montant} {p.devise || 'TND'}
                 </p>
                 <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
                   {new Date(p.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })} · {p.methode}

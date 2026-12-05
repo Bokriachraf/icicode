@@ -17,6 +17,7 @@ const methodeBadge = {
   flouci:    'bg-purple-50 text-purple-700',
   virement:  'bg-blue-50 text-blue-700',
   especes:   'bg-amber-50 text-amber-700',
+  payoneer:  'bg-orange-50 text-orange-700',
 }
 
 export default function AdminPaiementsPage() {
@@ -104,7 +105,17 @@ export default function AdminPaiementsPage() {
   const inputClass = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400'
   const labelClass = 'block text-sm font-medium text-gray-700 mb-1'
 
-  const total = paiements.filter(p => p.statut === 'payé').reduce((s, p) => s + p.montant, 0)
+  // Totaux séparés par devise : on n'additionne jamais des TND, des CAD et des EUR
+  const totaux = paiements
+    .filter(p => p.statut === 'payé')
+    .reduce((acc, p) => {
+      const d = p.devise || 'TND'
+      acc[d] = (acc[d] || 0) + p.montant
+      return acc
+    }, {})
+  const totalTexte = Object.keys(totaux).length
+    ? Object.entries(totaux).map(([d, m]) => `${m} ${d}`).join(' · ')
+    : '0 TND'
 
   return (
     <div className="p-6">
@@ -113,7 +124,7 @@ export default function AdminPaiementsPage() {
           <h1 className="text-2xl font-bold text-gray-800">Paiements</h1>
           <p className="text-gray-500 text-sm mt-1">
             {paiements.filter(p => p.statut === 'en_attente').length} en attente ·{' '}
-            Total encaissé : <strong>{total} TND</strong>
+            Total encaissé : <strong>{totalTexte}</strong>
           </p>
         </div>
         <button onClick={() => setShowManuel(!showManuel)}
@@ -145,7 +156,7 @@ export default function AdminPaiementsPage() {
               <label className={labelClass}>Plan *</label>
               <select value={formManuel.planId} onChange={e => setFormManuel(p => ({ ...p, planId: e.target.value }))} className={inputClass}>
                 <option value="">-- Choisir un plan --</option>
-                {plans.filter(p => p.actif).map(p => <option key={p._id} value={p._id}>{p.nom} — {p.prix} TND</option>)}
+                {plans.filter(p => p.actif).map(p => <option key={p._id} value={p._id}>{p.nom} — {p.prix} {p.devise || 'TND'}</option>)}
               </select>
             </div>
           </div>
@@ -155,6 +166,7 @@ export default function AdminPaiementsPage() {
               <select value={formManuel.methode} onChange={e => setFormManuel(p => ({ ...p, methode: e.target.value }))} className={inputClass}>
                 <option value="especes">Espèces</option>
                 <option value="virement">Virement</option>
+                <option value="payoneer">Payoneer</option>
               </select>
             </div>
             <div>
@@ -207,7 +219,7 @@ export default function AdminPaiementsPage() {
                       {p.methode}
                     </span>
                   </div>
-                  <p className="font-bold text-gray-800 text-lg">{p.montant} TND</p>
+                  <p className="font-bold text-gray-800 text-lg">{p.montant} {p.devise || 'TND'}</p>
                   <p className="text-sm text-gray-600">
                     {p.eleveId?.name} · {p.eleveId?.email}
                   </p>

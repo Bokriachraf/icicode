@@ -14,7 +14,7 @@ const abonnementSchema = new mongoose.Schema(
     },
     methodePaiement: {
       type: String,
-      enum: ['flouci', 'virement', 'especes', 'gratuit'],
+      enum: ['flouci', 'virement', 'especes', 'payoneer', 'gratuit'],
       default: 'flouci',
     },
   },
