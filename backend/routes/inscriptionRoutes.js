@@ -2,8 +2,42 @@ import express from 'express'
 import Inscription from '../models/inscriptionModel.js'
 import { isAuth, isAdmin } from '../utils.js'
 import User from '../models/userModel.js'
+import jwt from 'jsonwebtoken'
 
 const router = express.Router()
+
+/**
+ * Vérifie le résumé de diagnostic signé par ScopeArk (JWT HS256, secret partagé).
+ * Retourne un objet nettoyé, ou null si : secret absent, case de partage non cochée,
+ * signature invalide ou jeton expiré. Aucun champ du jeton n'est copié sans contrôle.
+ */
+function lireDiagnostic(body) {
+  const secret = process.env.SCOPEARK_HANDOFF_SECRET
+  if (!secret || body.partageDiagnostic !== true || typeof body.diagnosticToken !== 'string') {
+    return null
+  }
+  try {
+    const p = jwt.verify(body.diagnosticToken, secret, { algorithms: ['HS256'], issuer: 'scopeark' })
+    return {
+      source: 'scopeark',
+      age: Number(p.age) || null,
+      band: typeof p.band === 'string' ? p.band.slice(0, 10) : null,
+      niveau: typeof p.level === 'string' ? p.level.slice(0, 120) : null,
+      pourcentage: Number(p.pct) || 0,
+      domaines: Array.isArray(p.dom)
+        ? p.dom.slice(0, 10).map((d) => ({
+            domaine: String(d?.k ?? '').slice(0, 30),
+            pourcentage: Number(d?.p) || 0,
+            appreciation: String(d?.r ?? '').slice(0, 20),
+          }))
+        : [],
+      plan: Array.isArray(p.plan) ? p.plan.slice(0, 6).map((s) => String(s).slice(0, 200)) : [],
+      dateDiagnostic: p.iat ? new Date(p.iat * 1000) : null,
+    }
+  } catch {
+    return null
+  }
+}
 
 const PAYS_VALIDES = ['TN', 'CA', 'FR']
 
@@ -45,6 +79,11 @@ router.post('/', isAuth, async (req, res) => {
       sourceDecouverte:  req.body.sourceDecouverte  || null,
       newsletterConsent: req.body.newsletterConsent || false,
       commentaireEleve:  req.body.commentaireEleve  || null,
+      // Champs réservés à l'administration ou au serveur : jamais pris dans la requête
+      status:            'En attente',
+      vu:                false,
+      commentaireAdmin:  null,
+      diagnostic:        lireDiagnostic(req.body),
     })
     await newInscription.save()
 
@@ -158,7 +197,7 @@ router.put('/admin/marque-comme-vu', isAuth, isAdmin, async (req, res) => {
 router.get('/admin/:id', isAuth, isAdmin, async (req, res) => {
   try {
     const inscription = await Inscription.findById(req.params.id)
-      .populate('user', 'name email')
+      .populate('user', 'name email pays ageEleve parentNom parentEmail consentementParent consentementDate')
       .populate('niveauId', 'nom categorie systeme equivalenceFrance')
     if (!inscription) return res.status(404).json({ message: 'Inscription non trouvée' })
     res.json(inscription)

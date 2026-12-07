@@ -10,6 +10,7 @@ import {
 import { completeInscription } from '../../redux/actions/userActions'
 import { listNiveaux } from '../../redux/actions/niveauActions'
 import Loader from '../../components/Loader'
+import { lireDiagnosticLocal, effacerDiagnosticLocal } from '../../utils/scopearkDiag'
 
 const CATEGORIES = [
   { key: 'college',    label: 'Collège',    flag: '🏫' },
@@ -109,6 +110,11 @@ export default function Step3({ onPrevious }) {
   const [message,   setMessage]   = useState(null)
   const [loading,   setLoading]   = useState(false)
 
+  /* Diagnostic ScopeArk : lu côté navigateur uniquement (sessionStorage) */
+  const [diag, setDiag] = useState(null)
+  const [partageDiagnostic, setPartageDiagnostic] = useState(false)
+  useEffect(() => { setDiag(lireDiagnosticLocal()) }, [])
+
   useEffect(() => { dispatch(listNiveaux()) }, [dispatch])
 
   const niveauxFiltres = niveaux.filter((n) => {
@@ -165,6 +171,9 @@ export default function Step3({ onPrevious }) {
       ...identity,
       ...form,
       niveauId,
+      ...(diag && partageDiagnostic
+        ? { diagnosticToken: diag.token, partageDiagnostic: true }
+        : {}),
     }
 
     dispatch(setInscriptionData({ ...identity, ...form, niveauId }))
@@ -187,6 +196,7 @@ export default function Step3({ onPrevious }) {
         parentEmail:        form.parentEmail.trim() || undefined,
         consentementParent: form.consentementParent,
       }))
+      effacerDiagnosticLocal()
       router.push('/inscription/suivi')
     } catch {
       setMessage('❌ Une erreur est survenue lors de la soumission.')
@@ -295,6 +305,26 @@ export default function Step3({ onPrevious }) {
           }}>🔒</span>
         </div>
       </div>
+
+      {/* Diagnostic ScopeArk — partage explicite, décoché par défaut */}
+      {diag && (
+        <div className="space-y-3 rounded-lg p-4 border"
+          style={{ background: 'rgba(0,255,209,0.06)', borderColor: 'rgba(0,255,209,0.25)' }}>
+          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+            📊 <strong style={{ color: 'var(--brand-white)' }}>Diagnostic ScopeArk détecté</strong>
+            {diag.level ? ` : ${diag.level}` : ''}{typeof diag.pct === 'number' ? ` · ${diag.pct} %` : ''}
+          </p>
+          <label className="flex items-start gap-3 text-sm cursor-pointer" style={{ color: 'var(--text-secondary)' }}>
+            <input type="checkbox" checked={partageDiagnostic}
+              onChange={(e) => setPartageDiagnostic(e.target.checked)}
+              style={{ accentColor: 'var(--brand-cyan)' }} className="w-4 h-4 mt-0.5" />
+            <span>
+              J'autorise Codalog à conserver le résumé de ce diagnostic (niveau, résultats par domaine,
+              plan de travail) pour préparer les cours. Sans cette case, rien n'est enregistré.
+            </span>
+          </label>
+        </div>
+      )}
 
       {/* Pays — détermine la devise et le mode de paiement */}
       <div>

@@ -25,14 +25,17 @@ const SSO = process.env.NEXT_PUBLIC_SSO_URL;
 export const register = (name, email, password, router, niveauId) => async (dispatch) => {
   dispatch({ type: USER_REGISTER_REQUEST, payload: { email, password } });
   try {
+    // Parcours ScopeArk : le résumé de diagnostic a été mémorisé à l'arrivée (ScopeArkCapture)
+    const venantDeScopeArk = typeof window !== 'undefined' && !!sessionStorage.getItem('scopeark_diag');
     const { data } = await Axios.post(`${SSO}/api/auth/register`, {
       name, email, password, niveauId: niveauId || null,
+      ...(venantDeScopeArk ? { source: 'scopeark' } : {}),
     });
     dispatch({ type: USER_REGISTER_SUCCESS, payload: data });
     dispatch({ type: USER_SIGNIN_SUCCESS, payload: data });
     localStorage.setItem('userInfo', JSON.stringify(data));
     if (data.isAdmin) router.push('/admin');
-    else router.push('/dashboard');
+    else router.push(venantDeScopeArk ? '/inscription' : '/dashboard');
   } catch (error) {
     dispatch({ type: USER_REGISTER_FAIL, payload: error.response?.data?.message || error.message });
   }

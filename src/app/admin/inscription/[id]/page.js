@@ -19,6 +19,20 @@ const InfoRow = ({ label, value }) => (
   </div>
 )
 
+const PAYS_LABEL = { TN: 'Tunisie', CA: 'Canada', FR: 'France' }
+const DOMAINE_LABEL = {
+  calcul_numerique: 'Calcul numérique',
+  calcul_litteral: 'Calcul littéral',
+  equations: 'Équations',
+  fonctions: 'Fonctions / tableaux',
+  problemes: 'Graphiques / problèmes',
+}
+const APPRECIATION_STYLE = {
+  'Acquis': 'bg-green-100 text-green-700',
+  'Fragile': 'bg-amber-100 text-amber-700',
+  'Non acquis': 'bg-red-100 text-red-700',
+}
+
 export default function AdminInscriptionDetailPage() {
   const { id } = useParams()
   const router = useRouter()
@@ -134,6 +148,55 @@ export default function AdminInscriptionDetailPage() {
                 <InfoRow label="Nom du compte" value={inscription.user.name} />
                 <InfoRow label="Email du compte" value={inscription.user.email} />
               </div>
+            </div>
+          )}
+
+          {/* Pays, parent et consentement (Canada / France) */}
+          {inscription.pays && inscription.pays !== 'TN' && (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+              <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">👨‍👧 Pays, parent et consentement</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <InfoRow label="Pays" value={PAYS_LABEL[inscription.pays] || inscription.pays} />
+                <InfoRow label="Âge de l'élève" value={inscription.user?.ageEleve} />
+                <InfoRow label="Parent / tuteur" value={inscription.user?.parentNom} />
+                <InfoRow label="Email du parent (facturation)" value={inscription.user?.parentEmail} />
+                <InfoRow
+                  label="Consentement du parent"
+                  value={inscription.user?.consentementParent
+                    ? `Oui ✅${inscription.user.consentementDate ? ` · ${new Date(inscription.user.consentementDate).toLocaleDateString('fr-FR')}` : ''}`
+                    : 'Non ❌'}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Diagnostic ScopeArk (vérifié par signature, partagé avec l'accord du parent) */}
+          {inscription.diagnostic && (
+            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+              <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">📊 Diagnostic ScopeArk</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-4">
+                <InfoRow label="Niveau du test" value={inscription.diagnostic.niveau} />
+                <InfoRow label="Score global" value={`${inscription.diagnostic.pourcentage} %`} />
+                <InfoRow
+                  label="Date du diagnostic"
+                  value={inscription.diagnostic.dateDiagnostic && new Date(inscription.diagnostic.dateDiagnostic).toLocaleDateString('fr-FR')}
+                />
+              </div>
+              <div className="flex flex-wrap gap-2 mb-4">
+                {(inscription.diagnostic.domaines || []).map((d) => (
+                  <span key={d.domaine} className={`text-xs font-medium px-3 py-1 rounded-full ${APPRECIATION_STYLE[d.appreciation] || 'bg-gray-100 text-gray-600'}`}>
+                    {DOMAINE_LABEL[d.domaine] || d.domaine} : {d.pourcentage} % · {d.appreciation}
+                  </span>
+                ))}
+              </div>
+              {(inscription.diagnostic.plan || []).length > 0 && (
+                <>
+                  <span className="text-xs font-medium text-gray-400 uppercase tracking-wide">Plan de travail suggéré</span>
+                  <ol className="list-decimal pl-5 mt-1 text-sm text-gray-800 space-y-1">
+                    {inscription.diagnostic.plan.map((p, i) => <li key={i}>{p}</li>)}
+                  </ol>
+                </>
+              )}
             </div>
           )}
 

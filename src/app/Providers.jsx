@@ -3,6 +3,7 @@
 import { Provider } from 'react-redux';
 import { useEffect,  useState } from 'react';
 import { makeStore } from '../redux/store';
+import ScopeArkCapture from '../components/ScopeArkCapture';
 
 export default function Providers({ children }) {
   const [store, setStore] = useState(null);
@@ -24,7 +25,12 @@ export default function Providers({ children }) {
 
   if (!store) return null; // ou spinner de chargement
 
-  return <Provider store={store}>{children}</Provider>;
+  return (
+    <Provider store={store}>
+      <ScopeArkCapture />
+      {children}
+    </Provider>
+  );
 }
 
 // 'use client'

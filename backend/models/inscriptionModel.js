@@ -16,6 +16,9 @@ const inscriptionSchema = new mongoose.Schema(
     newsletterConsent: { type: Boolean, default: false },
     commentaireEleve: { type: String, default: null },
     commentaireAdmin: { type: String, default: null },
+    // Résumé de diagnostic ScopeArk, enregistré uniquement après vérification de la signature
+    // ET consentement explicite (case cochée). Jamais copié tel quel depuis la requête.
+    diagnostic: { type: mongoose.Schema.Types.Mixed, default: null },
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     vu: { type: Boolean, default: false },
     status: {
