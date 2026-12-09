@@ -20,6 +20,8 @@ function lireDiagnostic(body) {
     const p = jwt.verify(body.diagnosticToken, secret, { algorithms: ['HS256'], issuer: 'scopeark' })
     return {
       source: 'scopeark',
+      pays: ['standard', 'canada', 'france'].includes(p.country) ? p.country : null,
+      maitrise: typeof p.mastery === 'string' ? p.mastery.slice(0, 60) : null,
       age: Number(p.age) || null,
       band: typeof p.band === 'string' ? p.band.slice(0, 10) : null,
       niveau: typeof p.level === 'string' ? p.level.slice(0, 120) : null,
@@ -27,6 +29,7 @@ function lireDiagnostic(body) {
       domaines: Array.isArray(p.dom)
         ? p.dom.slice(0, 10).map((d) => ({
             domaine: String(d?.k ?? '').slice(0, 30),
+            libelle: String(d?.l ?? '').slice(0, 80),
             pourcentage: Number(d?.p) || 0,
             appreciation: String(d?.r ?? '').slice(0, 20),
           }))
@@ -50,13 +53,13 @@ function erreurPays(body) {
   const { pays } = body
   if (pays === undefined || pays === null || pays === '') return null
   if (!PAYS_VALIDES.includes(pays)) return 'Pays non pris en charge.'
-  if (pays === 'TN') return null
 
+  // Parent / tuteur obligatoire pour TOUS les pays (Standard, Canada, France)
   const emailOk =
     typeof body.parentEmail === 'string' && /^\S+@\S+\.\S+$/.test(body.parentEmail.trim())
   const nomOk = typeof body.parentNom === 'string' && body.parentNom.trim().length > 0
   if (!emailOk || !nomOk || body.consentementParent !== true) {
-    return "Le nom, l'email du parent et son consentement sont requis pour les élèves du Canada et de la France."
+    return "Le nom, l'email du parent et son consentement sont requis."
   }
   return null
 }

@@ -33,7 +33,7 @@ const readonlyClass =
 const labelClass = 'block text-xs font-medium tracking-wide uppercase mb-2'
 
 const PAYS = [
-  { key: 'TN', label: 'Tunisie', flag: '🇹🇳' },
+  { key: 'TN', label: 'Standard', flag: '🎓' },
   { key: 'CA', label: 'Canada',  flag: '🇨🇦' },
   { key: 'FR', label: 'France',  flag: '🇫🇷' },
 ]
@@ -113,7 +113,13 @@ export default function Step3({ onPrevious }) {
   /* Diagnostic ScopeArk : lu côté navigateur uniquement (sessionStorage) */
   const [diag, setDiag] = useState(null)
   const [partageDiagnostic, setPartageDiagnostic] = useState(false)
-  useEffect(() => { setDiag(lireDiagnosticLocal()) }, [])
+  useEffect(() => {
+    const d = lireDiagnosticLocal()
+    setDiag(d)
+    // Présélectionne le pays choisi sur ScopeArk (Standard = code interne TN)
+    const paysScopeArk = { standard: 'TN', canada: 'CA', france: 'FR' }[d?.country]
+    if (paysScopeArk) setForm((f) => ({ ...f, pays: paysScopeArk }))
+  }, [])
 
   useEffect(() => { dispatch(listNiveaux()) }, [dispatch])
 
@@ -126,7 +132,8 @@ export default function Step3({ onPrevious }) {
 
   const niveauChoisi = niveaux.find((n) => n._id === niveauId)
 
-  const estMineurHorsTunisie = form.pays !== 'TN'
+  /* Parent / tuteur légal obligatoire pour tous les pays (Standard, Canada, France) */
+  const exigeParent = true
   const systemesDispo = SYSTEMES_PAR_PAYS[form.pays] || SYSTEMES
 
   /* Changer de pays remet à zéro le choix de niveau (les systèmes diffèrent) */
@@ -157,7 +164,7 @@ export default function Step3({ onPrevious }) {
     e.preventDefault()
     if (!niveauId) return setMessage('❌ Veuillez sélectionner votre niveau scolaire.')
 
-    if (estMineurHorsTunisie) {
+    if (exigeParent) {
       const age = Number(form.ageEleve)
       if (!age || age < 5 || age > 25) return setMessage("❌ Veuillez indiquer l'âge de l'élève.")
       if (!form.parentNom.trim()) return setMessage("❌ Le nom du parent est requis.")
@@ -342,8 +349,8 @@ export default function Step3({ onPrevious }) {
         </div>
       </div>
 
-      {/* Parent / tuteur légal — uniquement Canada et France */}
-      {estMineurHorsTunisie && (
+      {/* Parent / tuteur légal — tous les pays */}
+      {exigeParent && (
         <div className="space-y-4 rounded-lg p-4 border"
           style={{ background: 'rgba(255,215,0,0.05)', borderColor: 'rgba(255,215,0,0.25)' }}>
           <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>

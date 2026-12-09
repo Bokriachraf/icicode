@@ -17,7 +17,7 @@ export function lireDiagnosticLocal() {
       sessionStorage.removeItem(KEY)
       return null
     }
-    return { token, age: p.age, level: p.level, pct: p.pct }
+    return { token, age: p.age, level: p.level, pct: p.pct, country: p.country }
   } catch {
     return null
   }

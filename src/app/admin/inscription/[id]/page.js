@@ -19,7 +19,7 @@ const InfoRow = ({ label, value }) => (
   </div>
 )
 
-const PAYS_LABEL = { TN: 'Tunisie', CA: 'Canada', FR: 'France' }
+const PAYS_LABEL = { TN: 'Standard', CA: 'Canada', FR: 'France' }
 const DOMAINE_LABEL = {
   calcul_numerique: 'Calcul numérique',
   calcul_litteral: 'Calcul littéral',
@@ -151,8 +151,8 @@ export default function AdminInscriptionDetailPage() {
             </div>
           )}
 
-          {/* Pays, parent et consentement (Canada / France) */}
-          {inscription.pays && inscription.pays !== 'TN' && (
+          {/* Pays, parent et consentement (affiché dès que le parent est renseigné) */}
+          {inscription.pays && (inscription.pays !== 'TN' || inscription.user?.parentNom || inscription.user?.parentEmail) && (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
               <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">👨‍👧 Pays, parent et consentement</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -176,7 +176,7 @@ export default function AdminInscriptionDetailPage() {
               <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">📊 Diagnostic ScopeArk</h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-4">
                 <InfoRow label="Niveau du test" value={inscription.diagnostic.niveau} />
-                <InfoRow label="Score global" value={`${inscription.diagnostic.pourcentage} %`} />
+                <InfoRow label="Score global" value={`${inscription.diagnostic.pourcentage} %${inscription.diagnostic.maitrise ? ` · ${inscription.diagnostic.maitrise}` : ''}`} />
                 <InfoRow
                   label="Date du diagnostic"
                   value={inscription.diagnostic.dateDiagnostic && new Date(inscription.diagnostic.dateDiagnostic).toLocaleDateString('fr-FR')}
@@ -185,7 +185,7 @@ export default function AdminInscriptionDetailPage() {
               <div className="flex flex-wrap gap-2 mb-4">
                 {(inscription.diagnostic.domaines || []).map((d) => (
                   <span key={d.domaine} className={`text-xs font-medium px-3 py-1 rounded-full ${APPRECIATION_STYLE[d.appreciation] || 'bg-gray-100 text-gray-600'}`}>
-                    {DOMAINE_LABEL[d.domaine] || d.domaine} : {d.pourcentage} % · {d.appreciation}
+                    {d.libelle || DOMAINE_LABEL[d.domaine] || d.domaine} : {d.pourcentage} % · {d.appreciation}
                   </span>
                 ))}
               </div>
