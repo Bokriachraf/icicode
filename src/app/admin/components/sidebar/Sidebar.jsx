@@ -58,6 +58,7 @@ export default function Sidebar() {
               <ul className="sidebarList">
                 <NavItem href="/admin/inscription" icon={<AssignmentTurnedIn />} label="Inscriptions" active={active('/admin/inscription')} />
                 <NavItem href="/admin/users" icon={<People />} label="Utilisateurs" active={active('/admin/users')} />
+                <NavItem href="/admin/professeurs" icon={<School />} label="Professeurs (ScopeArk)" active={active('/admin/professeurs')} />
                 {/* Niveaux : page pas encore construite, lien retiré pour éviter le 404 */}
               </ul>
             </div>
