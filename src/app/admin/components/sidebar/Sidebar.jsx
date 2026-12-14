@@ -2,7 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
+import axios from 'axios'
 import {
   Dashboard,
   People,
@@ -13,6 +15,7 @@ import {
   BarChart,
   Settings,
   School,
+  EventAvailable,
   AttachMoney,
 } from '@mui/icons-material'
 import './sidebar.css'
@@ -29,6 +32,18 @@ const NavItem = ({ href, icon, label, active }) => (
 export default function Sidebar() {
   const pathname = usePathname()
   const { userInfo } = useSelector((state) => state.userSignin || {})
+
+  // Nombre de nouvelles demandes de diagnostic (ScopeArk), affiché en badge
+  const [nouvellesDemandes, setNouvellesDemandes] = useState(0)
+  useEffect(() => {
+    if (!userInfo?.token || !userInfo?.isAdmin || userInfo?.role === 'prof') return
+    axios
+      .get(`${process.env.NEXT_PUBLIC_API_URL}/api/demandes-diagnostic/admin/non-vues`, {
+        headers: { Authorization: `Bearer ${userInfo.token}` },
+      })
+      .then(({ data }) => setNouvellesDemandes(data.count || 0))
+      .catch(() => {})
+  }, [userInfo?.token, userInfo?.isAdmin, userInfo?.role, pathname])
 
   const isGeneralAdmin = userInfo?.isAdmin && userInfo?.role !== 'prof'
   const isProf = userInfo?.role === 'prof' || userInfo?.isAdmin
@@ -59,6 +74,21 @@ export default function Sidebar() {
                 <NavItem href="/admin/inscription" icon={<AssignmentTurnedIn />} label="Inscriptions" active={active('/admin/inscription')} />
                 <NavItem href="/admin/users" icon={<People />} label="Utilisateurs" active={active('/admin/users')} />
                 <NavItem href="/admin/professeurs" icon={<School />} label="Professeurs (ScopeArk)" active={active('/admin/professeurs')} />
+                <NavItem
+                  href="/admin/demandes-diagnostic"
+                  icon={<EventAvailable />}
+                  label={
+                    <>
+                      Demandes de diagnostic
+                      {nouvellesDemandes > 0 && (
+                        <span style={{ marginLeft: 8, background: '#ef4444', color: '#fff', borderRadius: 999, padding: '0 7px', fontSize: 11 }}>
+                          {nouvellesDemandes}
+                        </span>
+                      )}
+                    </>
+                  }
+                  active={active('/admin/demandes-diagnostic')}
+                />
                 {/* Niveaux : page pas encore construite, lien retiré pour éviter le 404 */}
               </ul>
             </div>
