@@ -45,6 +45,13 @@ export default function Sidebar() {
       .catch(() => {})
   }, [userInfo?.token, userInfo?.isAdmin, userInfo?.role, pathname])
 
+  // La page des demandes les marque comme vues : le badge retombe à 0 sans attendre
+  useEffect(() => {
+    const surVues = () => setNouvellesDemandes(0)
+    window.addEventListener('demandes-diagnostic:vues', surVues)
+    return () => window.removeEventListener('demandes-diagnostic:vues', surVues)
+  }, [])
+
   const isGeneralAdmin = userInfo?.isAdmin && userInfo?.role !== 'prof'
   const isProf = userInfo?.role === 'prof' || userInfo?.isAdmin
 

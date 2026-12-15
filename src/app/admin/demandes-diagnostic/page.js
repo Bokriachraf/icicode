@@ -200,7 +200,7 @@ export default function AdminDemandesDiagnosticPage() {
       if (data.some((x) => !x.vu)) {
         Axios.put(`${API}/api/demandes-diagnostic/admin/marque-comme-vu`, {}, {
           headers: { Authorization: `Bearer ${token}` },
-        }).catch(() => {})
+        }).then(() => window.dispatchEvent(new Event('demandes-diagnostic:vues'))).catch(() => {})
       }
     } catch (e) {
       setErreur('Impossible de charger les demandes.')
